@@ -1,33 +1,157 @@
-"""
-Mind in a Dish — Streamlit dashboard
-Ties Stage 1-4 together into one page with four tabs.
-
-Run with: streamlit run app.py
-
-TODO: wire this up only after all four src/stageN files are implemented.
-"""
-
 import streamlit as st
+import pandas as pd
+from pathlib import Path
 
-st.set_page_config(page_title="Mind in a Dish", layout="wide")
+from src.stage1_donor_selection import score_donors
 
-st.title("Mind in a Dish")
-st.caption("AI pipeline: Donor Selection -> Phenotyping -> Digital Twin -> Drug Prediction")
 
-disease = st.selectbox("Target disease", ["Early-onset epilepsy"])  # TODO: expand list
+# ---------------------------------------------------------
+# Page configuration
+# ---------------------------------------------------------
 
-tab1, tab2, tab3, tab4 = st.tabs(
-    ["1. Donor Selection", "2. Phenotyping", "3. Digital Twin", "4. Drug Prediction"]
+st.set_page_config(
+    page_title="Mind in a Dish",
+    page_icon="🧠",
+    layout="wide"
 )
 
+
+# ---------------------------------------------------------
+# Find our data folder
+# ---------------------------------------------------------
+
+PROJECT_DIR = Path(__file__).resolve().parent
+DATA_DIR = PROJECT_DIR / "data" / "processed"
+
+
+# ---------------------------------------------------------
+# Header
+# ---------------------------------------------------------
+
+st.title("🧠 Mind in a Dish")
+
+st.caption(
+    "AI-assisted disease modeling: "
+    "Cell Model Selection → Phenotyping → Digital Twin → Drug Prediction"
+)
+
+
+# ---------------------------------------------------------
+# Disease selection
+# ---------------------------------------------------------
+
+disease = st.selectbox(
+    "Target disease",
+    ["Early-onset epilepsy"]
+)
+
+
+# ---------------------------------------------------------
+# Tabs
+# ---------------------------------------------------------
+
+tab1, tab2, tab3, tab4 = st.tabs(
+    [
+        "1. Cell Model Selection",
+        "2. AI Phenotyping",
+        "3. Digital Twin",
+        "4. Drug Prediction"
+    ]
+)
+
+
+# =========================================================
+# STAGE 1
+# =========================================================
+
 with tab1:
-    st.write("TODO: call stage1_donor_selection.score_donors() and show ranked table")
+
+    st.header("Stage 1 — AI-Assisted Cell Model Selection")
+
+    st.write(
+        "Rank candidate cellular models according to how closely "
+        "their gene-expression profile matches the target disease signature."
+    )
+
+    # Load data
+    cell_lines = pd.read_csv(
+        DATA_DIR / "cell_lines.csv"
+    )
+
+    disease_signature = pd.read_csv(
+        DATA_DIR / "disease_signature.csv",
+        index_col=0
+    ).values.flatten()
+
+    # Run scoring
+    ranked = score_donors(
+        disease_signature,
+        cell_lines
+    )
+
+    # Top result
+    top_pick = ranked.iloc[0]
+
+    st.success(
+        f"Top candidate: {top_pick['cell_line_id']} "
+        f"with a similarity score of {top_pick['score']}"
+    )
+
+    # Display ranking
+    st.subheader("Candidate ranking")
+
+    st.dataframe(
+        ranked,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    # Explanation
+    st.info(
+        "Similarity score ranges from 0–100. "
+        "A higher score means the candidate's expression profile "
+        "is more similar to the reference disease signature. "
+        "This score is not a probability or diagnosis."
+    )
+
+
+# =========================================================
+# STAGE 2
+# =========================================================
 
 with tab2:
-    st.write("TODO: call stage2_phenotyping.predict_trace() and show trace + classification")
+
+    st.header("Stage 2 — AI Phenotyping")
+
+    st.info(
+        "Coming next: analyze neural activity and identify "
+        "healthy-like vs disease-like phenotypes."
+    )
+
+
+# =========================================================
+# STAGE 3
+# =========================================================
 
 with tab3:
-    st.write("TODO: call stage3_digital_twin.reversal_score() for a selected drug")
+
+    st.header("Stage 3 — Digital Twin")
+
+    st.info(
+        "Coming next: build a computational disease model "
+        "that can simulate responses to interventions."
+    )
+
+
+# =========================================================
+# STAGE 4
+# =========================================================
 
 with tab4:
-    st.write("TODO: call stage4_drug_prediction.rank_drugs() and show leaderboard")
+
+    st.header("Stage 4 — Drug Prediction")
+
+    st.info(
+        "Coming next: rank promising drug candidates "
+        "using biological and drug-response data."
+    )
